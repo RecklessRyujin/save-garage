@@ -32,6 +32,21 @@ jobs:
           unzip -t Android-Overlay.zip
           unzip -o Android-Overlay.zip -x '.github/workflows/android-build.yml' -d .
 
+      - name: Inspect Android pairing implementation
+        run: |
+          echo "===== ANDROID MANIFEST ====="
+          if [ -f app/src/main/AndroidManifest.xml ]; then
+            cat app/src/main/AndroidManifest.xml
+          fi
+          echo "===== ANDROID JAVA/KOTLIN SOURCE FILES ====="
+          find app/src/main -type f \\( -name '*.java' -o -name '*.kt' \\) -print
+          while IFS= read -r file; do
+            echo "===== SOURCE: $file ====="
+            sed -n '1,260p' "$file"
+          done < <(find app/src/main -type f \\( -name '*.java' -o -name '*.kt' \\) | sort)
+          echo "===== NETWORK/PAIRING REFERENCES ====="
+          grep -RniE '1004|1005|1006|ServerSocket|DatagramSocket|Socket\\(|bind\\(|pair|transfer|Chaquopy|startForeground|WifiManager' app/src/main --exclude='*.png' --exclude='*.jpg' --exclude='*.webp' | head -n 500 || true
+
       - name: Fix Chaquopy AndroidPlatform import
         run: |
           python3 - <<'PY'
