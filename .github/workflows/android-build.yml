@@ -37,27 +37,48 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          found = []
-          for root in (Path("app"),):
-              if root.exists():
-                  for path in root.rglob("requirements*.txt"):
+
+          # Chaquopy reads its pip dependencies from app/build.gradle in this
+          # project, not from a requirements.txt file. Update all app text
+          # configuration/source files so the old pin cannot survive there.
+          roots = [Path("app")]
+          extensions = {".gradle", ".gradle.kts", ".txt", ".toml", ".py", ".cfg", ".ini"}
+          changed = []
+          pattern = re.compile(
+              r"(cryptography(?:\[[^]]+\])?\s*(?:==|~=|>=|<=|>|<|!=)\s*)44\.0\.2",
+              re.IGNORECASE,
+          )
+
+          for root in roots:
+              if not root.exists():
+                  continue
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.suffix.lower() not in extensions:
+                      continue
+                  try:
                       original = path.read_text(encoding="utf-8")
-                      updated, count = re.subn(
-                          r"(?im)^\s*cryptography(?:\[[^]]+\])?\s*(?:==|~=|>=|<=|>|<|!=).*?$",
-                          "cryptography==42.0.8",
-                          original,
-                      )
-                      if count:
-                          path.write_text(updated, encoding="utf-8")
-                          found.append(str(path))
-                          print(f"Pinned cryptography in {path}")
-          if not found:
-              print("No cryptography pin found in app requirements files.")
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  updated, count = pattern.subn(r"\g<1>42.0.8", original)
+                  if count:
+                      path.write_text(updated, encoding="utf-8")
+                      changed.append(str(path))
+                      print(f"Updated cryptography pin in {path}")
+
+          if not changed:
+              print("No 44.0.2 pin found in app text files; showing all references:")
+          print("Cryptography references after patch:")
+          for path in roots:
+              if path.exists():
+                  for file in path.rglob("*"):
+                      if file.is_file() and file.suffix.lower() in extensions:
+                          try:
+                              for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+                                  if "cryptography" in line.lower():
+                                      print(f"{file}:{number}: {line.strip()}")
+                          except (UnicodeDecodeError, OSError):
+                              pass
           PY
-          echo "Android requirements files:"
-          find app -type f -iname 'requirements*.txt' -print
-          echo "Cryptography references:"
-          grep -Rni --include='requirements*.txt' 'cryptography' app || true
 
       - name: Include original Save Garage engine and UI
         run: |
