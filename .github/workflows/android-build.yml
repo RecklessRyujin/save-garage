@@ -165,6 +165,15 @@ jobs:
           echo "===== MANIFEST ====="
           cat app/src/main/AndroidManifest.xml
 
+      - name: Inspect alternate-port announcement protocol
+        run: |
+          echo "===== ANNOUNCEMENT IMPLEMENTATION REFERENCES ====="
+          grep -RniE -C 8 'announce|DT_CONSOLE_IP|host-request-port|commandPort|discoveryPort|DT_DATA_PORT|DT_DISCOVERY_PORT' vendor/poc --include='*.py' | head -n 700 || true
+          echo "===== PAIR TOOL ARGUMENT HANDLING ====="
+          grep -RniE -C 5 'commandPort|discoveryPort|announce' vendor --include='*.py' | head -n 500 || true
+          echo "===== ANDROID ENTRY POINT ====="
+          sed -n '1,240p' app/src/main/python/android_entry.py
+
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
