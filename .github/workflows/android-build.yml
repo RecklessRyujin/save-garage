@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'android-overlay.zip'
+      - 'Android-Overlay.zip'
       - 'app/**'
       - 'build.gradle'
       - 'settings.gradle'
@@ -26,8 +26,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Extract Android project overlay
-        run: unzip -o android-overlay.zip -x '.github/workflows/android-build.yml' -d .
+      - name: Verify and extract Android project overlay
+        run: |
+          test -f Android-Overlay.zip
+          unzip -t Android-Overlay.zip
+          unzip -o Android-Overlay.zip -x '.github/workflows/android-build.yml' -d .
 
       - name: Include original Save Garage engine and UI
         run: |
