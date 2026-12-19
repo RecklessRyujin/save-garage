@@ -139,6 +139,19 @@ jobs:
             sed -n '1,260p' app/src/main/python/android_entry.py
           fi
 
+      - name: Inspect exact PS5 listener and Android runtime code
+        run: |
+          echo "===== ENGINE CONFIG AND DISCOVERY ====="
+          sed -n '45,95p' engine/app.py
+          sed -n '1470,1565p' engine/app.py
+          echo "===== SOCKET AND SERVER FUNCTIONS ====="
+          grep -RniE 'serve_command|serve_data|serve_discovery|DT_PORTS|DT_ANNOUNCE|socket\.socket|SO_BROADCAST|SO_REUSEADDR|bind\(|listen\(|recvfrom|sendto|start.*server|threading\.Thread' engine vendor --include='*.py' | head -n 220 || true
+          echo "===== PS5 TRANSFER IMPLEMENTATION ====="
+          if [ -f vendor/poc/dt_source.py ]; then sed -n '1,320p' vendor/poc/dt_source.py; fi
+          echo "===== ANDROID ENTRY FILES ====="
+          find app/src/main -type f | grep -E 'android_entry|AndroidManifest|MainActivity'
+          find app/src/main -type f -name 'android_entry.py' -exec sh -c 'echo "===== $1 ====="; sed -n "1,300p" "$1"' _ {} \;
+
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
