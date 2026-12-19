@@ -152,6 +152,19 @@ jobs:
           find app/src/main -type f | grep -E 'android_entry|AndroidManifest|MainActivity'
           find app/src/main -type f -name 'android_entry.py' -exec sh -c 'echo "===== $1 ====="; sed -n "1,300p" "$1"' _ {} \;
 
+      - name: Inspect Android PS5 discovery and listener startup
+        run: |
+          echo "===== ENGINE PORT CONFIGURATION AND PAIR START ====="
+          sed -n '3435,3475p' engine/app.py
+          sed -n '8535,8585p' engine/app.py
+          echo "===== DISCOVERY SERVER ====="
+          sed -n '480,555p' vendor/poc/dt_source.py
+          sed -n '1450,1495p' vendor/poc/dt_source.py
+          echo "===== ANDROID ACTIVITY NETWORK LIFECYCLE ====="
+          grep -nE 'start_engine|onCreate|onPause|onStop|onDestroy|Multicast|Wifi|WebView|evaluateJavascript' app/src/main/java/dev/savegarage/android/MainActivity.java || true
+          echo "===== MANIFEST ====="
+          cat app/src/main/AndroidManifest.xml
+
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
