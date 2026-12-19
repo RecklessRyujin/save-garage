@@ -32,6 +32,34 @@ jobs:
           unzip -t Android-Overlay.zip
           unzip -o Android-Overlay.zip -x '.github/workflows/android-build.yml' -d .
 
+      - name: Fix Chaquopy AndroidPlatform import
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("app/src/main/java/dev/savegarage/android/MainActivity.java")
+          if not source.exists():
+              raise SystemExit(f"Expected Java source not found: {source}")
+
+          text = source.read_text(encoding="utf-8")
+          wrong = "import com.chaquo.python.AndroidPlatform;"
+          correct = "import com.chaquo.python.android.AndroidPlatform;"
+
+          if wrong in text:
+              text = text.replace(wrong, correct)
+              source.write_text(text, encoding="utf-8")
+              print(f"Corrected AndroidPlatform import in {source}")
+          elif correct in text:
+              print("AndroidPlatform import is already correct.")
+          else:
+              raise SystemExit("Could not find the expected AndroidPlatform import; refusing to guess.")
+
+          print("Verified import:")
+          for line in text.splitlines():
+              if "AndroidPlatform" in line:
+                  print(line)
+          PY
+
       - name: Fix Android Python dependency pins
         run: |
           python3 - <<'PY'
